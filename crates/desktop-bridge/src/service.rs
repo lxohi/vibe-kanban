@@ -11,7 +11,7 @@ use ts_rs::TS;
 use crate::{signing::SigningContext, ssh_config, tunnel::TunnelManager};
 
 #[derive(Debug, Clone)]
-pub struct OpenRemoteEditorRequest {
+pub struct OpenRemoteEditorOptions {
     pub workspace_path: String,
     pub editor_type: Option<String>,
     /// Relay proxy session URL (e.g. https://relay.example.com/relay/h/{host_id}/s/{session_id})
@@ -43,19 +43,23 @@ impl DesktopBridgeService {
 
     pub async fn open_remote_editor(
         &self,
-        req: OpenRemoteEditorRequest,
+        options: OpenRemoteEditorOptions,
         signing_ctx: SigningContext,
     ) -> Result<OpenRemoteEditorResponse, OpenRemoteEditorError> {
         let local_port = self
             .tunnel_manager
-            .get_or_create_ssh_tunnel(&req.relay_session_base_url, &signing_ctx)
+            .get_or_create_ssh_tunnel(&options.relay_session_base_url, &signing_ctx)
             .await?;
 
         let (key_path, alias) = ssh_config::provision_ssh_key(&signing_ctx.signing_key)?;
         ssh_config::update_ssh_config(&alias, local_port, &key_path)?;
         ssh_config::ensure_ssh_include()?;
 
-        let url = build_editor_url(&alias, &req.workspace_path, req.editor_type.as_deref());
+        let url = build_editor_url(
+            &alias,
+            &options.workspace_path,
+            options.editor_type.as_deref(),
+        );
 
         Ok(OpenRemoteEditorResponse {
             url,
