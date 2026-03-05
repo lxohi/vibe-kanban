@@ -149,15 +149,15 @@ impl ClaudeCode {
         if plan && approvals {
             tracing::warn!("Both plan and approvals are enabled. Plan will take precedence.");
         }
+        // Always enable stdio permission prompt tool so hooks (e.g. AskUserQuestion
+        // interception) can route through the SDK control protocol
+        builder = builder.extend_params(["--permission-prompt-tool=stdio"]);
         if plan || approvals {
             // Enable bypass at startup, otherwise we cannot change to it after exiting plan mode
-            builder = builder.extend_params(["--permission-prompt-tool=stdio"]);
             builder = builder.extend_params([format!(
                 "--permission-mode={}",
                 PermissionMode::BypassPermissions
             )]);
-        } else {
-            builder = builder.extend_params(["--disallowedTools=AskUserQuestion"]);
         }
         if self.dangerously_skip_permissions.unwrap_or(false) {
             builder = builder.extend_params(["--dangerously-skip-permissions"]);
