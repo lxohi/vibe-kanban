@@ -23,8 +23,8 @@ import { useAuth } from "@/shared/hooks/auth/useAuth";
 import { useUserSystem } from "@/shared/hooks/useUserSystem";
 import { useWorkspaceContext } from "@/shared/hooks/useWorkspaceContext";
 import type {
-  OpenRemoteEditorWithStoredCredentialsRequest,
-  UpsertOpenRemoteEditorCredentialsRequest,
+  OpenRemoteEditorRequest,
+  UpsertRelayHostCredentialsRequest,
 } from "shared/types";
 import { AppNavigationProvider } from "@/shared/hooks/useAppNavigation";
 import {
@@ -129,14 +129,14 @@ function RemoteActionOverrides({ children }: { children: ReactNode }) {
           ]);
 
           const pairedHosts = await listPairedRelayHosts();
-          const upsertRequests: UpsertOpenRemoteEditorCredentialsRequest[] =
+          const upsertRequests: UpsertRelayHostCredentialsRequest[] =
             pairedHosts
               .filter((host) => !!host.signing_session_id)
               .map((host) => ({
                 host_id: host.host_id,
                 signing_session_id: host.signing_session_id!,
                 private_key_jwk:
-                  host.private_key_jwk as UpsertOpenRemoteEditorCredentialsRequest["private_key_jwk"],
+                  host.private_key_jwk as UpsertRelayHostCredentialsRequest["private_key_jwk"],
               }));
 
           await Promise.all(
@@ -145,7 +145,7 @@ function RemoteActionOverrides({ children }: { children: ReactNode }) {
             ),
           );
 
-          const request: OpenRemoteEditorWithStoredCredentialsRequest = {
+          const request: OpenRemoteEditorRequest = {
             host_id: hostId,
             workspace_path,
             editor_type: editorType ?? null,

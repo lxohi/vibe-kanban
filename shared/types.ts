@@ -340,27 +340,13 @@ export type OpenEditorRequest = { editor_type: string | null, file_path: string 
 
 export type OpenEditorResponse = { url: string | null, };
 
-export type OpenRemoteEditorRequest = { workspace_path: string, editor_type: string | null, 
-/**
- * Relay proxy session URL (e.g. https://relay.example.com/relay/h/{host_id}/s/{session_id})
- */
-relay_session_base_url: string, 
-/**
- * Ed25519 signing session ID
- */
-signing_session_id: string, 
-/**
- * Ed25519 private key in JWK format
- */
-private_key_jwk: JsonValue, };
-
 export type OpenRemoteEditorResponse = { url: string, local_port: number, ssh_alias: string, };
 
-export type OpenRemoteEditorWithStoredCredentialsRequest = { host_id: string, workspace_path: string, editor_type: string | null, relay_session_base_url: string, };
+export type OpenRemoteEditorRequest = { host_id: string, workspace_path: string, editor_type: string | null, relay_session_base_url: string, };
 
-export type UpsertOpenRemoteEditorCredentialsRequest = { host_id: string, signing_session_id: string, private_key_jwk: JsonValue, };
+export type UpsertRelayHostCredentialsRequest = { host_id: string, signing_session_id: string, private_key_jwk: JsonValue, };
 
-export type UpsertOpenRemoteEditorCredentialsResponse = { upserted: boolean, };
+export type UpsertRelayHostCredentialsResponse = { upserted: boolean, };
 
 export type LinkedIssueInfo = { remote_project_id: string, issue_id: string, };
 

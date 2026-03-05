@@ -1,6 +1,6 @@
 import type {
-  OpenRemoteEditorWithStoredCredentialsRequest,
-  UpsertOpenRemoteEditorCredentialsRequest,
+  OpenRemoteEditorRequest,
+  UpsertRelayHostCredentialsRequest,
 } from "shared/types";
 
 const BRIDGE_PORT = 15147;
@@ -10,7 +10,7 @@ function getBridgeUrl(): string {
 }
 
 export async function openRemoteEditor(
-  request: OpenRemoteEditorWithStoredCredentialsRequest,
+  request: OpenRemoteEditorRequest,
 ): Promise<string | null> {
   const response = await fetch(`${getBridgeUrl()}/api/open-remote-editor`, {
     method: "POST",
@@ -28,7 +28,7 @@ export async function openRemoteEditor(
 }
 
 export async function upsertOpenRemoteEditorCredentials(
-  request: UpsertOpenRemoteEditorCredentialsRequest,
+  request: UpsertRelayHostCredentialsRequest,
 ): Promise<void> {
   const response = await fetch(
     `${getBridgeUrl()}/api/open-remote-editor/credentials`,

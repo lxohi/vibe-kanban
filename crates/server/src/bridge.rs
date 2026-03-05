@@ -10,9 +10,7 @@ use tower_http::cors::CorsLayer;
 
 use crate::{
     DeploymentImpl,
-    routes::open_remote_editor::{
-        OpenRemoteEditorWithStoredCredentialsRequest, UpsertOpenRemoteEditorCredentialsRequest,
-    },
+    routes::open_remote_editor::{OpenRemoteEditorRequest, UpsertRelayHostCredentialsRequest},
 };
 
 pub fn router(deployment: DeploymentImpl) -> Router {
@@ -28,7 +26,7 @@ pub fn router(deployment: DeploymentImpl) -> Router {
 
 async fn open_remote_editor_bridge(
     State(deployment): State<DeploymentImpl>,
-    axum::Json(req): axum::Json<OpenRemoteEditorWithStoredCredentialsRequest>,
+    axum::Json(req): axum::Json<OpenRemoteEditorRequest>,
 ) -> Response {
     forward_to_main_api(
         &deployment,
@@ -41,7 +39,7 @@ async fn open_remote_editor_bridge(
 
 async fn upsert_open_remote_editor_credentials_bridge(
     State(deployment): State<DeploymentImpl>,
-    axum::Json(req): axum::Json<UpsertOpenRemoteEditorCredentialsRequest>,
+    axum::Json(req): axum::Json<UpsertRelayHostCredentialsRequest>,
 ) -> Response {
     forward_to_main_api(
         &deployment,

@@ -4,22 +4,18 @@
 //! server concerns so it can be embedded into other binaries (for example the
 //! main local server process).
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
+use thiserror::Error;
 use ts_rs::TS;
 
 use crate::{signing::SigningContext, ssh_config, tunnel::TunnelManager};
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone)]
 pub struct OpenRemoteEditorRequest {
     pub workspace_path: String,
-    #[serde(default)]
     pub editor_type: Option<String>,
     /// Relay proxy session URL (e.g. https://relay.example.com/relay/h/{host_id}/s/{session_id})
     pub relay_session_base_url: String,
-    /// Ed25519 signing session ID
-    pub signing_session_id: String,
-    /// Ed25519 private key in JWK format
-    pub private_key_jwk: serde_json::Value,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -29,27 +25,10 @@ pub struct OpenRemoteEditorResponse {
     pub ssh_alias: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub enum OpenRemoteEditorError {
-    InvalidSigningContext(anyhow::Error),
-    Internal(anyhow::Error),
-}
-
-impl std::fmt::Display for OpenRemoteEditorError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidSigningContext(error) => write!(f, "{error}"),
-            Self::Internal(error) => write!(f, "{error}"),
-        }
-    }
-}
-
-impl std::error::Error for OpenRemoteEditorError {}
-
-impl OpenRemoteEditorError {
-    pub fn is_invalid_request(&self) -> bool {
-        matches!(self, Self::InvalidSigningContext(_))
-    }
+    #[error(transparent)]
+    Internal(#[from] anyhow::Error),
 }
 
 #[derive(Default)]
@@ -65,21 +44,16 @@ impl DesktopBridgeService {
     pub async fn open_remote_editor(
         &self,
         req: OpenRemoteEditorRequest,
+        signing_ctx: SigningContext,
     ) -> Result<OpenRemoteEditorResponse, OpenRemoteEditorError> {
-        let signing_ctx = SigningContext::from_jwk(req.signing_session_id, &req.private_key_jwk)
-            .map_err(OpenRemoteEditorError::InvalidSigningContext)?;
-
         let local_port = self
             .tunnel_manager
             .get_or_create_ssh_tunnel(&req.relay_session_base_url, &signing_ctx)
-            .await
-            .map_err(OpenRemoteEditorError::Internal)?;
+            .await?;
 
-        let (key_path, alias) = ssh_config::provision_ssh_key(&signing_ctx.signing_key)
-            .map_err(OpenRemoteEditorError::Internal)?;
-        ssh_config::update_ssh_config(&alias, local_port, &key_path)
-            .map_err(OpenRemoteEditorError::Internal)?;
-        ssh_config::ensure_ssh_include().map_err(OpenRemoteEditorError::Internal)?;
+        let (key_path, alias) = ssh_config::provision_ssh_key(&signing_ctx.signing_key)?;
+        ssh_config::update_ssh_config(&alias, local_port, &key_path)?;
+        ssh_config::ensure_ssh_include()?;
 
         let url = build_editor_url(&alias, &req.workspace_path, req.editor_type.as_deref());
 
