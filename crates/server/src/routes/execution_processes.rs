@@ -1,3 +1,5 @@
+use std::sync::atomic::Ordering;
+
 use anyhow;
 use axum::{
     Extension, Router,
@@ -13,7 +15,6 @@ use db::models::{
 use deployment::Deployment;
 use futures_util::{StreamExt, TryStreamExt};
 use serde::{Deserialize, Serialize};
-use std::sync::atomic::Ordering;
 use services::services::container::ContainerService;
 use utils::{log_msg::LogMsg, response::ApiResponse};
 use uuid::Uuid;
@@ -217,11 +218,11 @@ pub async fn get_questions_enabled(
         .get_questions_enabled(&execution_process.id)
         .await;
 
-    let enabled = flag
-        .map(|f| f.load(Ordering::Relaxed))
-        .unwrap_or(true); // Default to true if process not found in memory (e.g. already stopped)
+    let enabled = flag.map(|f| f.load(Ordering::Relaxed)).unwrap_or(true); // Default to true if process not found in memory (e.g. already stopped)
 
-    Ok(ResponseJson(ApiResponse::success(QuestionsEnabledResponse { enabled })))
+    Ok(ResponseJson(ApiResponse::success(
+        QuestionsEnabledResponse { enabled },
+    )))
 }
 
 pub async fn set_questions_enabled(
@@ -239,9 +240,11 @@ pub async fn set_questions_enabled(
 
     flag.store(body.enabled, Ordering::Relaxed);
 
-    Ok(ResponseJson(ApiResponse::success(QuestionsEnabledResponse {
-        enabled: body.enabled,
-    })))
+    Ok(ResponseJson(ApiResponse::success(
+        QuestionsEnabledResponse {
+            enabled: body.enabled,
+        },
+    )))
 }
 
 pub async fn stream_execution_processes_by_session_ws(
@@ -322,7 +325,10 @@ pub fn router(deployment: &DeploymentImpl) -> Router<DeploymentImpl> {
         .route("/repo-states", get(get_execution_process_repo_states))
         .route("/raw-logs/ws", get(stream_raw_logs_ws))
         .route("/normalized-logs/ws", get(stream_normalized_logs_ws))
-        .route("/questions-enabled", get(get_questions_enabled).put(set_questions_enabled))
+        .route(
+            "/questions-enabled",
+            get(get_questions_enabled).put(set_questions_enabled),
+        )
         .layer(from_fn_with_state(
             deployment.clone(),
             load_execution_process_middleware,

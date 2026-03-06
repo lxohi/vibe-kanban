@@ -1,4 +1,7 @@
-use std::{path::Path, sync::Arc, sync::atomic::AtomicBool};
+use std::{
+    path::Path,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use async_trait::async_trait;
 use command_group::AsyncGroupChild;
