@@ -1,7 +1,10 @@
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+    },
 };
 
 use anyhow::{Error as AnyhowError, anyhow};
@@ -171,6 +174,13 @@ pub trait ContainerService {
     async fn store_db_stream_handle(&self, id: Uuid, handle: JoinHandle<()>);
 
     async fn take_db_stream_handle(&self, id: &Uuid) -> Option<JoinHandle<()>>;
+
+    async fn get_questions_enabled(
+        &self,
+        _process_id: &Uuid,
+    ) -> Option<Arc<AtomicBool>> {
+        None
+    }
 
     async fn create(&self, workspace: &Workspace) -> Result<ContainerRef, ContainerError>;
 

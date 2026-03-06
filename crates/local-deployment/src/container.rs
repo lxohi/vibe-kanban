@@ -2,7 +2,10 @@ use std::{
     collections::HashMap,
     io,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::AtomicBool,
+    },
     time::{Duration, Instant},
 };
 
@@ -76,6 +79,7 @@ pub struct LocalContainerService {
     /// When stopping execution, we await these to ensure logs are fully persisted.
     db_stream_handles: Arc<RwLock<HashMap<Uuid, JoinHandle<()>>>>,
     exit_monitor_handles: Arc<RwLock<HashMap<Uuid, JoinHandle<()>>>>,
+    questions_enabled_flags: Arc<RwLock<HashMap<Uuid, Arc<AtomicBool>>>>,
     workspace_touch_times: Arc<RwLock<HashMap<Uuid, Instant>>>,
     config: Arc<RwLock<Config>>,
     git: GitService,
@@ -105,6 +109,7 @@ impl LocalContainerService {
         let cancellation_tokens = Arc::new(RwLock::new(HashMap::new()));
         let db_stream_handles = Arc::new(RwLock::new(HashMap::new()));
         let exit_monitor_handles = Arc::new(RwLock::new(HashMap::new()));
+        let questions_enabled_flags = Arc::new(RwLock::new(HashMap::new()));
         let workspace_touch_times = Arc::new(RwLock::new(HashMap::new()));
         let notification_service = NotificationService::new(config.clone());
 
@@ -116,6 +121,7 @@ impl LocalContainerService {
             msg_stores,
             db_stream_handles,
             exit_monitor_handles,
+            questions_enabled_flags,
             workspace_touch_times,
             config,
             git,
@@ -1323,6 +1329,13 @@ impl ContainerService for LocalContainerService {
         self.add_child_to_store(execution_process.id, spawned.child)
             .await;
 
+        if let Some(qe) = spawned.questions_enabled {
+            self.questions_enabled_flags
+                .write()
+                .await
+                .insert(execution_process.id, qe);
+        }
+
         // Store cancellation token for graceful shutdown
         if let Some(cancel) = spawned.cancel {
             self.add_cancellation_token(execution_process.id, cancel)
@@ -1389,6 +1402,10 @@ impl ContainerService for LocalContainerService {
             }
         }
         self.remove_child_from_store(&execution_process.id).await;
+        self.questions_enabled_flags
+            .write()
+            .await
+            .remove(&execution_process.id);
 
         // Mark the process finished in the MsgStore and wait for DB persistence
         let db_stream_handle = self.take_db_stream_handle(&execution_process.id).await;
@@ -1564,6 +1581,14 @@ impl ContainerService for LocalContainerService {
         }
 
         Ok(())
+    }
+
+    async fn get_questions_enabled(&self, process_id: &Uuid) -> Option<Arc<AtomicBool>> {
+        self.questions_enabled_flags
+            .read()
+            .await
+            .get(process_id)
+            .cloned()
     }
 }
 fn success_exit_status() -> std::process::ExitStatus {
