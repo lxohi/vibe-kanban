@@ -1,4 +1,4 @@
-use std::{path::Path, sync::Arc};
+use std::{path::Path, sync::Arc, sync::atomic::AtomicBool};
 
 use async_trait::async_trait;
 use command_group::AsyncGroupChild;
@@ -326,6 +326,7 @@ pub struct SpawnedChild {
     pub exit_signal: Option<ExecutorExitSignal>,
     /// Container → Executor: signals when container wants to cancel the execution
     pub cancel: Option<CancellationToken>,
+    pub questions_enabled: Option<Arc<AtomicBool>>,
 }
 
 impl From<AsyncGroupChild> for SpawnedChild {
@@ -334,6 +335,7 @@ impl From<AsyncGroupChild> for SpawnedChild {
             child,
             exit_signal: None,
             cancel: None,
+            questions_enabled: None,
         }
     }
 }

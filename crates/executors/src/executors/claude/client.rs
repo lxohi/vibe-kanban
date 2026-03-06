@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use tokio_util::sync::CancellationToken;
@@ -26,6 +27,7 @@ pub const AUTO_APPROVE_CALLBACK_ID: &str = "AUTO_APPROVE_CALLBACK_ID";
 pub const STOP_GIT_CHECK_CALLBACK_ID: &str = "STOP_GIT_CHECK_CALLBACK_ID";
 // Prefix for denial messages from the user, mirrors claude code CLI behavior
 const TOOL_DENY_PREFIX: &str = "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). To tell you how to proceed, the user said: ";
+const QUESTIONS_DISABLED_MESSAGE: &str = "The user has disabled interactive questions for this session. Make your best judgment and proceed autonomously. IMPORTANT: Note what decision you made and why, and include it in your final summary so the user can review your choices.";
 
 /// Claude Agent client with control protocol support
 pub struct ClaudeAgentClient {
@@ -35,6 +37,7 @@ pub struct ClaudeAgentClient {
     repo_context: RepoContext,
     commit_reminder_prompt: String,
     cancel: CancellationToken,
+    questions_enabled: Arc<AtomicBool>,
 }
 
 impl ClaudeAgentClient {
@@ -45,6 +48,7 @@ impl ClaudeAgentClient {
         repo_context: RepoContext,
         commit_reminder_prompt: String,
         cancel: CancellationToken,
+        questions_enabled: Arc<AtomicBool>,
     ) -> Arc<Self> {
         let auto_approve = approvals.is_none();
         Arc::new(Self {
@@ -54,6 +58,7 @@ impl ClaudeAgentClient {
             repo_context,
             commit_reminder_prompt,
             cancel,
+            questions_enabled,
         })
     }
 
@@ -284,6 +289,12 @@ impl ClaudeAgentClient {
         tool_use_id: Option<String>,
     ) -> Result<PermissionResult, ExecutorError> {
         if tool_name == ASK_USER_QUESTION_NAME {
+            if !self.questions_enabled.load(Ordering::Relaxed) {
+                return Ok(PermissionResult::Deny {
+                    message: QUESTIONS_DISABLED_MESSAGE.to_string(),
+                    interrupt: Some(false),
+                });
+            }
             if let Some(latest_tool_use_id) = tool_use_id {
                 return self
                     .handle_question(latest_tool_use_id, tool_name, input)

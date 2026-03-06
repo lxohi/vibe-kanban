@@ -9,6 +9,7 @@ use std::{
     path::{Path, PathBuf},
     process::Stdio,
     sync::Arc,
+    sync::atomic::AtomicBool,
     time::Duration,
 };
 
@@ -628,6 +629,8 @@ impl ClaudeCode {
 
         // Create cancellation token for graceful shutdown
         let cancel = CancellationToken::new();
+        let questions_enabled = Arc::new(AtomicBool::new(true));
+        let questions_enabled_for_client = questions_enabled.clone();
 
         // Spawn task to handle the SDK client with control protocol
         let prompt_clone = combined_prompt.clone();
@@ -643,6 +646,7 @@ impl ClaudeCode {
                 repo_context,
                 commit_reminder_prompt,
                 cancel_for_task.clone(),
+                questions_enabled_for_client,
             );
             let protocol_peer =
                 ProtocolPeer::spawn(child_stdin, child_stdout, client.clone(), cancel_for_task);
@@ -673,6 +677,7 @@ impl ClaudeCode {
             child,
             exit_signal: None,
             cancel: Some(cancel),
+            questions_enabled: Some(questions_enabled),
         })
     }
 }

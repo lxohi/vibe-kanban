@@ -127,6 +127,7 @@ impl AcpAgentHarness {
             child,
             exit_signal: Some(exit_rx),
             cancel: Some(cancel),
+            questions_enabled: None,
         })
     }
 
@@ -180,6 +181,7 @@ impl AcpAgentHarness {
             child,
             exit_signal: Some(exit_rx),
             cancel: Some(cancel),
+            questions_enabled: None,
         })
     }
 

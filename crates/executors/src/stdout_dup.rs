@@ -230,6 +230,7 @@ pub fn spawn_local_output_process()
         child,
         exit_signal: None,
         cancel: None,
+        questions_enabled: None,
     };
 
     Ok((spawned, writer))
