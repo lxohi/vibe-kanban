@@ -1087,6 +1087,31 @@ export const approvalsApi = {
   },
 };
 
+// Questions toggle API
+export const questionsApi = {
+  get: async (processId: string): Promise<{ enabled: boolean }> => {
+    const res = await makeRequest(
+      `/api/execution-processes/${processId}/questions-enabled`
+    );
+    return handleApiResponse<{ enabled: boolean }>(res);
+  },
+
+  set: async (
+    processId: string,
+    enabled: boolean
+  ): Promise<{ enabled: boolean }> => {
+    const res = await makeRequest(
+      `/api/execution-processes/${processId}/questions-enabled`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      }
+    );
+    return handleApiResponse<{ enabled: boolean }>(res);
+  },
+};
+
 // OAuth API
 export const oauthApi = {
   handoffInit: async (

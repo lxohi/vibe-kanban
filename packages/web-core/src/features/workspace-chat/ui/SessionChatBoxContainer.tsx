@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDropzone } from 'react-dropzone';
 import {
@@ -48,6 +48,8 @@ import {
 } from '@/shared/stores/useUiPreferencesStore';
 import { useInspectModeStore } from '../model/store/useInspectModeStore';
 import { Actions } from '@/shared/actions';
+import { questionsApi } from '@/shared/lib/api';
+import { ChatCircleIcon } from '@phosphor-icons/react';
 import {
   isSpecialIcon,
   getActionTooltip,
@@ -187,6 +189,31 @@ export function SessionChatBoxContainer(props: SessionChatBoxContainerProps) {
   // Execution state
   const { isAttemptRunning, stopExecution, isStopping, processes } =
     useAttemptExecution(workspaceId);
+
+  // Questions toggle state
+  const [questionsEnabled, setQuestionsEnabled] = useState(true);
+
+  const runningProcessId = useMemo(
+    () =>
+      processes.find((p) => p.status === ExecutionProcessStatus.running)?.id,
+    [processes]
+  );
+
+  // Reset to true when a new execution starts
+  useEffect(() => {
+    setQuestionsEnabled(true);
+  }, [runningProcessId]);
+
+  const handleToggleQuestions = useCallback(async () => {
+    if (!runningProcessId) return;
+    const newValue = !questionsEnabled;
+    setQuestionsEnabled(newValue);
+    try {
+      await questionsApi.set(runningProcessId, newValue);
+    } catch {
+      setQuestionsEnabled(!newValue);
+    }
+  }, [runningProcessId, questionsEnabled]);
 
   // Approvals state
   const { getPendingForProcess } = useApprovals();
@@ -707,28 +734,51 @@ export function SessionChatBoxContainer(props: SessionChatBoxContainerProps) {
     [actionCtx]
   );
 
-  const toolbarActionItems = useMemo(
-    () =>
-      toolbarActionsList.flatMap((action) => {
-        if (isSpecialIcon(action.icon)) {
-          return [];
-        }
+  const toolbarActionItems = useMemo(() => {
+    const items = toolbarActionsList.flatMap((action) => {
+      if (isSpecialIcon(action.icon)) {
+        return [];
+      }
 
-        const label = action.label;
+      const label = action.label;
 
-        return [
-          {
-            id: action.id,
-            icon: action.icon,
-            label,
-            tooltip: getActionTooltip(action, actionCtx),
-            disabled: !isActionEnabled(action, actionCtx),
-            onClick: () => handleToolbarAction(action),
-          },
-        ];
-      }),
-    [toolbarActionsList, actionCtx, handleToolbarAction]
-  );
+      return [
+        {
+          id: action.id,
+          icon: action.icon,
+          label,
+          tooltip: getActionTooltip(action, actionCtx),
+          disabled: !isActionEnabled(action, actionCtx),
+          onClick: () => handleToolbarAction(action),
+        },
+      ];
+    });
+
+    if (runningProcessId) {
+      items.push({
+        id: 'toggle-questions',
+        icon: ChatCircleIcon,
+        label: questionsEnabled
+          ? 'Disable agent questions'
+          : 'Enable agent questions',
+        tooltip: questionsEnabled
+          ? 'Agent can ask you questions — click to disable'
+          : 'Agent decides autonomously — click to enable questions',
+        onClick: handleToggleQuestions,
+        active: questionsEnabled,
+        showWhenRunning: true,
+      });
+    }
+
+    return items;
+  }, [
+    toolbarActionsList,
+    actionCtx,
+    handleToolbarAction,
+    runningProcessId,
+    questionsEnabled,
+    handleToggleQuestions,
+  ]);
 
   // Handle approve action
   const handleApprove = useCallback(async () => {

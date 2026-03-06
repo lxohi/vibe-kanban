@@ -73,6 +73,8 @@ export interface SessionToolbarActionItem {
   tooltip?: string;
   onClick: () => void;
   disabled?: boolean;
+  active?: boolean;
+  showWhenRunning?: boolean;
 }
 
 interface ToolbarActionsProps {
@@ -870,7 +872,12 @@ export function SessionChatBox<TExecutor extends string = string>({
               aria-label={item.label}
               title={item.tooltip}
               onClick={item.onClick}
-              disabled={isDisabled || isRunning || Boolean(item.disabled)}
+              disabled={
+                isDisabled ||
+                (!item.showWhenRunning && isRunning) ||
+                Boolean(item.disabled)
+              }
+              className={item.active ? 'text-accent-foreground' : undefined}
             />
           ))}
         </>
